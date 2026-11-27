@@ -20,6 +20,10 @@ confluent-kafka>=2.14.2
 protobuf>=7.35.1
 python-dotenv>=1.2.2
 lightweight-charts>=2.1
+# pymupdf:taifex_calendar 解析期交所年度行事曆 PDF(盲月 1、2 月結算日的唯一權威來源)。
+# 2026-11-27 補宣告 —— 先前從沒寫進來,venv 重建後消失 ⇒ settlement 步連崩 11 天。
+# 上限 <2:2.x 會連帶裝 onnxruntime 等 9 個用不到的套件。
+pymupdf>=1.28.2,<2
 # numpy 刻意釘死(全 workspace 統一版本):
 # 上限來自 txf-gale-engine 的 numba(要求 numpy<2.5),不是 Python 版本。全 workspace 統一。
 numpy==2.4.6

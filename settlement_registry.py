@@ -422,6 +422,14 @@ def update(verbose: bool = True, skip_shioaji: bool = False) -> dict:
     #     大聲說明(import_calendars 既有的語意閘,寧可少一年不可寫入解錯的日期)。
     #   ‧ 放在 update 自己的 _write **之後**:import_calendars 內部自己讀寫 CSV,
     #     放前面會被本函式手上的舊 `cal` 蓋回去。寫完重讀,讓 ④ 複驗層驗到新狀態。
+    #
+    # ⚠️ 2026-11-27:上面那條「失敗無害」只蓋到**下載**失敗,沒蓋到**解析**失敗。
+    #    2027 PDF 於 11/13 公布後,解析要的 pymupdf 從沒進過 requirements ⇒
+    #    `import fitz` 拋 ModuleNotFoundError ⇒ 整個 update 崩在這裡 ⇒
+    #    ④ 複驗層連續 11 個交易日**沒跑**(一個可選功能拖垮了與它無關的護欄)。
+    #    修:攝取的例外先接住、讓 ④ 照跑,**最後再拋出** —— rc 仍為 1、sync 仍會吵,
+    #    不可改成吞掉(那會讓 2027-01 的真結算日靜靜不重錨)。
+    _calendar_exc = None
     _blind_pending = []
     _yy, _mm = today.year, today.month
     for _ in range(FUTURE_MONTHS):
@@ -440,13 +448,22 @@ def update(verbose: bool = True, skip_shioaji: bool = False) -> dict:
     if _blind_pending:
         _years = sorted({y_ for y_, _m2 in _blind_pending})
         log(f"  ⏳ 盲月 {_blind_pending} 90 天內到期且無權威來源 → 嘗試攝取年度行事曆 {_years}")
-        stats["calendar_import"] = import_calendars(_years, verbose=verbose)
+        try:
+            stats["calendar_import"] = import_calendars(_years, verbose=verbose)
+        except Exception as e:                      # 見上方 2026-11-27 註記:先跑 ④ 再拋
+            import sys
+            _calendar_exc = e
+            stats["calendar_import"] = {"error": f"{type(e).__name__}: {e}"}
+            print(f"  ❌ 年度行事曆攝取失敗 {_years}:{type(e).__name__}: {e}"
+                  f" —— 盲月仍無權威日期,④ 複驗照跑,結束時本步以失敗收場", file=sys.stderr)
         cal = _read(CALENDAR_CSV, "date")
 
     # ④ 複驗層(只報警不寫入):我們自己的資料先驗,再用 Shioaji 合約主檔多看一眼
     stats["postpone_suspect"] = verify_settlement_traded(cal, log)["suspect"]
     if not skip_shioaji:
         stats["shioaji_mismatch"] = verify_against_shioaji(cal, log)["mismatch"]
+    if _calendar_exc is not None:
+        raise _calendar_exc
     return stats
 
 

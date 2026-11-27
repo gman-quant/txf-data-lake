@@ -12,6 +12,7 @@ protobuf==7.35.1
 proxy-tools==0.1.0
 pyarrow==25.0.0
 pycparser==3.0
+pymupdf==1.28.2
 python-dateutil==2.9.0.post0
 python-dotenv==1.2.2
 pythonnet==3.1.0

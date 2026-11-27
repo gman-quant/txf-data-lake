@@ -47,7 +47,10 @@ def _bands(vals, gap):
 
 def _parse_colors(path: str, year: int) -> Dict[tuple, Set[dt.date]]:
     """回傳 {填色: {日期}}。版面 = 3 欄 × 4 列月曆,列用座標間隙分群、欄用等寬三等分。"""
-    import fitz  # 延遲匯入:沒裝 pymupdf 時,本模組其餘功能仍可用
+    # 延遲匯入:沒裝 pymupdf 時,本模組其餘功能仍可用。
+    # 用 `pymupdf` 不用 `fitz`:1.28 起 `import fitz` 會印 deprecated 警告,且上游說會移除。
+    # ⚠ pymupdf 釘 1.x:2.x 會連帶裝 onnxruntime 等 9 個套件(pymupdf4llm/layout),這裡用不到。
+    import pymupdf as fitz
 
     page = fitz.open(path)[0]
     draws = page.get_drawings()
